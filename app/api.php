@@ -652,6 +652,8 @@ if ($action === 'get_settings') {
 
     json_reply([
         'lockdown' => is_lockdown_enabled(),
+        'app_version' => defined('APP_VERSION') ? (string)APP_VERSION : '1.0.0',
+        'app_github_repo' => defined('APP_GITHUB_REPO') ? (string)APP_GITHUB_REPO : 'AdamBindslev/fotologbog',
         'has_local_config_file' => defined('LOGBOG_HAS_LOCAL_CONFIG_FILE') && LOGBOG_HAS_LOCAL_CONFIG_FILE,
         'db_config_saved' => defined('LOGBOG_DB_CONFIG_SAVED') && LOGBOG_DB_CONFIG_SAVED,
         'site_config' => [

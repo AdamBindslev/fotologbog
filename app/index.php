@@ -1307,6 +1307,22 @@ require_once __DIR__ . '/../includes/auth.php';
                 </button>
             </div>
         </div>
+
+        <div class="settings-card">
+            <h3 class="settings-title">[ VERSION &amp; OPDATERINGER ]</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+                Tjek manuelt om der er udgivet en ny version af Logbog på GitHub. Der sendes ingen forespørgsler i baggrunden.
+            </p>
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <span id="appVersionLabel" style="font-family: var(--font-mono); font-size: 13px; font-weight: 700;">
+                    Installeret: v<?= htmlspecialchars(defined('APP_VERSION') ? APP_VERSION : '1.0.0') ?>
+                </span>
+                <button type="button" id="btnCheckUpdates" onclick="checkForUpdates()" class="btn-small" style="padding: 10px 14px; font-weight: 600;">
+                    🔄 Tjek for opdateringer
+                </button>
+            </div>
+            <div id="updateCheckResult" style="display: none; font-size: 13px; margin-top: 12px; padding: 10px 12px; border-radius: 6px; line-height: 1.45;"></div>
+        </div>
     </div>
 
 </div>
@@ -3382,6 +3398,8 @@ const SITE_TEXT_FIELD_GROUPS = [
 
 let currentSiteTextsCache = {};
 let defaultSiteTextsCache = {};
+let currentAppVersion = <?= json_encode(defined('APP_VERSION') ? APP_VERSION : '1.0.0') ?>;
+let currentAppRepo = <?= json_encode(defined('APP_GITHUB_REPO') ? APP_GITHUB_REPO : 'AdamBindslev/fotologbog') ?>;
 
 // Hent indstillinger (logbog-konfiguration, tekster & Lockdown)
 async function loadSecuritySettings() {
@@ -3389,6 +3407,14 @@ async function loadSecuritySettings() {
     try {
         const data = await apiFetch('get_settings');
         updateLockdownUI(data.lockdown);
+        if (data.app_version) {
+            currentAppVersion = data.app_version;
+            const verEl = document.getElementById('appVersionLabel');
+            if (verEl) verEl.textContent = 'Installeret: v' + currentAppVersion;
+        }
+        if (data.app_github_repo) {
+            currentAppRepo = data.app_github_repo;
+        }
         if (data.site_config) {
             populateSiteConfigUI(data.site_config, !!data.has_local_config_file, !!data.db_config_saved);
         }
@@ -3399,6 +3425,79 @@ async function loadSecuritySettings() {
         }
     } catch (e) {
         label.textContent = 'Status: ' + (e.message || 'Kunne ikke hentes');
+    }
+}
+
+function compareSemver(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length, 3);
+    for (let i = 0; i < len; i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+    }
+    return 0;
+}
+
+async function checkForUpdates() {
+    const btn = document.getElementById('btnCheckUpdates');
+    const resultBox = document.getElementById('updateCheckResult');
+    if (!resultBox) return;
+
+    if (btn) btn.disabled = true;
+    resultBox.style.display = 'block';
+    resultBox.style.background = 'rgba(0, 0, 0, 0.04)';
+    resultBox.style.border = '1px solid var(--border-color)';
+    resultBox.textContent = 'Tjekker GitHub for nyeste udgivelse...';
+
+    try {
+        const res = await fetch('https://api.github.com/repos/' + currentAppRepo + '/releases/latest', {
+            headers: { 'Accept': 'application/vnd.github+json' }
+        });
+
+        if (res.status === 404) {
+            resultBox.textContent = 'Ingen udgivelser fundet på GitHub endnu.';
+            return;
+        }
+        if (!res.ok) {
+            throw new Error('GitHub svarede med fejl (' + res.status + ')');
+        }
+
+        const rel = await res.json();
+        const latestTag = String(rel.tag_name || '').trim();
+        const latestClean = latestTag.replace(/^v/i, '');
+        const releaseUrl = rel.html_url || ('https://github.com/' + currentAppRepo + '/releases');
+
+        if (!latestClean) {
+            resultBox.textContent = 'Kunne ikke læse versionsnummer fra GitHub.';
+            return;
+        }
+
+        if (compareSemver(latestClean, currentAppVersion) > 0) {
+            resultBox.style.background = 'rgba(180, 83, 9, 0.09)';
+            resultBox.style.border = '1px solid rgba(180, 83, 9, 0.3)';
+            resultBox.innerHTML = '';
+            const strong = document.createElement('strong');
+            strong.textContent = '✨ Ny version tilgængelig: v' + latestClean + ' ';
+            resultBox.appendChild(strong);
+            const link = document.createElement('a');
+            link.href = releaseUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.style.cssText = 'color: inherit; font-weight: 600; text-decoration: underline;';
+            link.textContent = 'Se nyheder & hent på GitHub →';
+            resultBox.appendChild(link);
+        } else {
+            resultBox.style.background = 'rgba(22, 101, 52, 0.08)';
+            resultBox.style.border = '1px solid rgba(22, 101, 52, 0.25)';
+            resultBox.textContent = '✓ Du kører den nyeste version (v' + currentAppVersion + ').';
+        }
+    } catch (e) {
+        resultBox.style.background = 'rgba(185, 56, 38, 0.08)';
+        resultBox.style.border = '1px solid rgba(185, 56, 38, 0.25)';
+        resultBox.textContent = 'Kunne ikke tjekke for opdateringer: ' + (e.message || 'Netværksfejl');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 

@@ -3,6 +3,10 @@
  * Konfiguration for Logbog
  */
 
+// Applikationsversion & GitHub-repository (bruges til manuelt opdateringstjek i /app/)
+define('APP_VERSION', '1.0.0');
+define('APP_GITHUB_REPO', 'AdamBindslev/fotologbog');
+
 // Sæt tidszone til København
 date_default_timezone_set('Europe/Copenhagen');
 
