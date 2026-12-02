@@ -62,23 +62,17 @@ PHP-processen skal have adgang til at skrive databasen og gemme billeder:
 chmod 775 data uploads
 ```
 
-### 3. Konfiguration
-Kopier eventuelt `config.local.php` for personlige indstillinger:
-```php
-<?php
-// config.local.php (ignoreres automatisk af git)
-define('SITE_TITLE', 'MIT NAVN // LOGBOG');
-define('SITE_AUTHOR', 'Mit Navn');
-define('SITE_DESCRIPTION', 'Min daglige visuelle fotologbog.');
-define('COUNTER_DEV_ID', ''); // Valgfrit Counter.dev analytics ID
-```
-Filen `config.local.php` indlæses automatisk af `config.php`, så dine personlige værdier aldrig overskrives eller skubbes til et offentligt Git-arkiv.
-
-### 4. Første login & skift PIN-kode
-1. Besøg dit domæne i browseren på din telefon: `https://ditdomaene.dk/app/`.
+### 3. Første login & opsætning (uden kode!)
+1. Besøg dit domæne i browseren på din telefon eller computer: `https://ditdomaene.dk/app/`.
 2. Log ind med standard PIN-koden: **`1234`**.
-3. **Vigtigt:** Gå straks til fanen **⚙️ Indstillinger** og skift til din egen personlige PIN-kode.
+3. Gå til fanen **⚙️ Indstillinger**:
+   * **Skift straks din PIN-kode** til din egen personlige kode.
+   * Udfyld **Logbog-indstillinger** (sidetitel, forfatter, beskrivelse, evt. Counter.dev ID og kolofon-link) — og tilpas evt. tekster under **Tekster & tone**.
+   * Indstillingerne gemmes i SQLite-databasen (`data/logbog.db`) og følger automatisk med, når du tager database-backup.
 4. Tryk på Del-knappen i Safari (iOS) eller menuen i Chrome (Android) og vælg **"Føj til hjemmeskærm"**.
+
+> [!TIP]
+> **Har du allerede en `config.local.php`?** Dine nuværende værdier vises automatisk under **⚙️ Indstillinger**. Når du trykker *Gem logbog-indstillinger*, overføres de til databasen, og du kan derefter trygt slette `config.local.php`.
 
 ---
 

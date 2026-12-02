@@ -1151,6 +1151,107 @@ require_once __DIR__ . '/../includes/auth.php';
 
     <!-- 4. INDSTILLINGER & BACKUP -->
     <div id="viewSettings" class="view-section">
+        <!-- Logbog-indstillinger (erstatter config.local.php) -->
+        <div class="settings-card">
+            <h3 class="settings-title">[ LOGBOG-INDSTILLINGER ]</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+                Tilpas titel, forfatter og opsætning direkte her — uden at redigere kodefiler. Indstillingerne gemmes i databasen og følger automatisk med i din backup.
+            </p>
+            <div id="localConfigNotice" style="display: none; font-size: 13px; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; line-height: 1.45;"></div>
+
+            <form id="siteConfigForm" onsubmit="handleSaveSiteConfig(event)">
+                <div class="form-group">
+                    <label class="form-label" for="cfgSiteTitle">Sidetitel</label>
+                    <input type="text" id="cfgSiteTitle" class="form-control" required maxlength="160" placeholder="MIT NAVN // LOGBOG">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                        Tip: Brug <code>//</code> til to-delt notesbogstitel, f.eks. <code>MIT NAVN // LOGBOG</code>.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgSiteAuthor">Forfatter / fotograf</label>
+                    <input type="text" id="cfgSiteAuthor" class="form-control" required maxlength="120" placeholder="Dit navn">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgSiteDescription">Beskrivelse</label>
+                    <textarea id="cfgSiteDescription" class="form-control" rows="2" maxlength="500" placeholder="Kort beskrivelse til søgemaskiner og RSS-feed"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgSiteSubtitle">Undertitel (valgfri)</label>
+                    <input type="text" id="cfgSiteSubtitle" class="form-control" maxlength="200" placeholder="Valgfri undertitel">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgPostsPerPage">Indlæg pr. side i feedet</label>
+                    <input type="number" id="cfgPostsPerPage" class="form-control" min="1" max="100" value="10" style="max-width: 120px;">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgCounterDevId">Counter.dev statistik-ID (valgfri)</label>
+                    <input type="text" id="cfgCounterDevId" class="form-control" maxlength="120" placeholder="Lad stå tom for ingen tracking" style="font-family: var(--font-mono); font-size: 13px;">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cfgColophonRepoUrl">Kolofon-link til kildekode (valgfri)</label>
+                    <input type="url" id="cfgColophonRepoUrl" class="form-control" maxlength="300" placeholder="https://github.com/..." style="font-family: var(--font-mono); font-size: 13px;">
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                        Lad feltet stå tomt, hvis du vil skjule linket i sidefoden.
+                    </div>
+                </div>
+
+                <details style="margin: 14px 0 16px; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px;">
+                    <summary style="cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-muted);">
+                        Avanceret (domæne &amp; proxy)
+                    </summary>
+                    <div style="margin-top: 12px;">
+                        <div class="form-group">
+                            <label class="form-label" for="cfgSiteUrl">Fast domæne-URL (valgfri)</label>
+                            <input type="url" id="cfgSiteUrl" class="form-control" maxlength="300" placeholder="https://ditdomaene.dk" style="font-family: var(--font-mono); font-size: 13px;">
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                                Registreres normalt automatisk. Angiv kun hvis du vil låse domænet fast.
+                            </div>
+                        </div>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                            <input type="checkbox" id="cfgTrustProxyHeaders">
+                            <span>Stol på proxy-headers (<code>X-Forwarded-Proto</code>)</span>
+                        </label>
+                    </div>
+                </details>
+
+                <button type="submit" id="btnSaveSiteConfig" class="btn-small" style="padding: 10px 16px; font-weight: 600;">
+                    💾 Gem logbog-indstillinger
+                </button>
+            </form>
+        </div>
+
+        <!-- Tekster & tone ($SITE_TEXTS) -->
+        <div class="settings-card">
+            <details id="siteTextsDetails">
+                <summary style="cursor: pointer; list-style: none;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <h3 class="settings-title" style="margin-bottom: 0;">[ TEKSTER &amp; TONE ]</h3>
+                        <span style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);">Vis / skjul ▾</span>
+                    </div>
+                </summary>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 10px 0 14px;">
+                    Tilpas tekster på forsiden, postkort-boksen og kolofonen. Tomme felter bruger automatisk standardteksten.
+                </p>
+                <form id="siteTextsForm" onsubmit="handleSaveSiteTexts(event)">
+                    <div id="siteTextsFields"></div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
+                        <button type="submit" id="btnSaveSiteTexts" class="btn-small" style="padding: 10px 16px; font-weight: 600;">
+                            💾 Gem tekster
+                        </button>
+                        <button type="button" id="btnResetSiteTexts" onclick="handleResetSiteTexts()" class="btn-small" style="padding: 10px 14px;">
+                            ↺ Nulstil til standard
+                        </button>
+                    </div>
+                </form>
+            </details>
+        </div>
+
         <!-- Lockdown mode -->
         <div class="settings-card" style="border-left: 4px solid var(--accent);">
             <h3 class="settings-title">[ 🔒 LUK FOR NYE LOGINS (LOCKDOWN) ]</h3>
@@ -3247,14 +3348,221 @@ async function deletePost(id) {
     }
 }
 
-// Hent sikkerhedsindstillinger (Lockdown)
+const SITE_TEXT_FIELD_GROUPS = [
+    {
+        heading: 'Privat postkort & stille nik',
+        fields: [
+            { key: 'postcard_title', label: 'Overskrift' },
+            { key: 'postcard_intro', label: 'Introtekst', multiline: true },
+            { key: 'postcard_nod_btn', label: 'Knap: Stille nik' },
+            { key: 'postcard_write_btn', label: 'Knap: Skriv postkort' },
+            { key: 'postcard_privacy_note', label: 'Privatlivsnote' },
+            { key: 'postcard_sent_nod', label: 'Kvittering: Stille nik' },
+            { key: 'postcard_sent_note', label: 'Kvittering: Postkort' }
+        ]
+    },
+    {
+        heading: 'Kolofon & sidefod',
+        fields: [
+            { key: 'colophon_ethos', label: 'Kolofon-tekst', multiline: true },
+            { key: 'colophon_repo_label', label: 'Tekst til kildekode-link' },
+            { key: 'colophon_rss_label', label: 'RSS-label' }
+        ]
+    },
+    {
+        heading: 'Navigation & arkiv',
+        fields: [
+            { key: 'nav_latest', label: 'Menupunkt: Seneste' },
+            { key: 'nav_archive', label: 'Menupunkt: Arkiv' },
+            { key: 'nav_topics', label: 'Menupunkt: Emner' },
+            { key: 'archive_title', label: 'Arkiv-overskrift' }
+        ]
+    }
+];
+
+let currentSiteTextsCache = {};
+let defaultSiteTextsCache = {};
+
+// Hent indstillinger (logbog-konfiguration, tekster & Lockdown)
 async function loadSecuritySettings() {
     const label = document.getElementById('lockdownStatusLabel');
     try {
         const data = await apiFetch('get_settings');
         updateLockdownUI(data.lockdown);
+        if (data.site_config) {
+            populateSiteConfigUI(data.site_config, !!data.has_local_config_file, !!data.db_config_saved);
+        }
+        if (data.site_texts && data.default_texts) {
+            currentSiteTextsCache = data.site_texts;
+            defaultSiteTextsCache = data.default_texts;
+            populateSiteTextsUI(data.site_texts, data.default_texts);
+        }
     } catch (e) {
         label.textContent = 'Status: ' + (e.message || 'Kunne ikke hentes');
+    }
+}
+
+function updateLocalConfigNotice(hasLocalFile, dbSaved) {
+    const box = document.getElementById('localConfigNotice');
+    if (!box) return;
+    if (!hasLocalFile) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    if (dbSaved) {
+        box.style.background = 'rgba(22, 101, 52, 0.08)';
+        box.style.border = '1px solid rgba(22, 101, 52, 0.25)';
+        box.style.color = 'var(--text-main)';
+        box.innerHTML = '<strong>✓ Overført til databasen:</strong> Dine indstillinger styres nu herfra. Filen <code>config.local.php</code> på serveren bruges ikke længere og kan trygt slettes.';
+    } else {
+        box.style.background = 'rgba(180, 83, 9, 0.09)';
+        box.style.border = '1px solid rgba(180, 83, 9, 0.3)';
+        box.style.color = 'var(--text-main)';
+        box.innerHTML = '<strong>📄 Hentet fra <code>config.local.php</code>:</strong> Felterne herunder viser dine nuværende lokale indstillinger. Når du trykker <em>Gem logbog-indstillinger</em>, gemmes de i databasen, og du kan derefter trygt slette <code>config.local.php</code>.';
+    }
+}
+
+function populateSiteConfigUI(cfg, hasLocalFile, dbSaved) {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? '';
+    };
+    setVal('cfgSiteTitle', cfg.site_title);
+    setVal('cfgSiteAuthor', cfg.site_author);
+    setVal('cfgSiteDescription', cfg.site_description);
+    setVal('cfgSiteSubtitle', cfg.site_subtitle);
+    setVal('cfgPostsPerPage', cfg.posts_per_page ?? 10);
+    setVal('cfgCounterDevId', cfg.counter_dev_id);
+    setVal('cfgColophonRepoUrl', cfg.colophon_repo_url);
+    setVal('cfgSiteUrl', cfg.site_url);
+    const proxyCb = document.getElementById('cfgTrustProxyHeaders');
+    if (proxyCb) proxyCb.checked = !!cfg.trust_proxy_headers;
+    updateLocalConfigNotice(hasLocalFile, dbSaved);
+}
+
+function populateSiteTextsUI(siteTexts, defaultTexts) {
+    const container = document.getElementById('siteTextsFields');
+    if (!container) return;
+    container.innerHTML = '';
+
+    SITE_TEXT_FIELD_GROUPS.forEach((group, gIdx) => {
+        const heading = document.createElement('div');
+        heading.style.cssText = 'font-family: var(--font-mono); font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin: ' + (gIdx === 0 ? '4px' : '18px') + ' 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--border-color);';
+        heading.textContent = group.heading;
+        container.appendChild(heading);
+
+        group.fields.forEach((f) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'form-group';
+
+            const lbl = document.createElement('label');
+            lbl.className = 'form-label';
+            lbl.setAttribute('for', 'cfgText_' + f.key);
+            lbl.textContent = f.label;
+            wrap.appendChild(lbl);
+
+            const input = document.createElement(f.multiline ? 'textarea' : 'input');
+            if (!f.multiline) input.type = 'text';
+            else input.rows = 2;
+            input.id = 'cfgText_' + f.key;
+            input.className = 'form-control';
+            input.maxLength = 500;
+            input.dataset.textKey = f.key;
+            input.placeholder = defaultTexts[f.key] || '';
+            input.value = siteTexts[f.key] ?? defaultTexts[f.key] ?? '';
+            wrap.appendChild(input);
+
+            container.appendChild(wrap);
+        });
+    });
+}
+
+async function handleSaveSiteConfig(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSaveSiteConfig');
+    if (btn) btn.disabled = true;
+
+    try {
+        const payload = {
+            site_title: document.getElementById('cfgSiteTitle').value,
+            site_author: document.getElementById('cfgSiteAuthor').value,
+            site_description: document.getElementById('cfgSiteDescription').value,
+            site_subtitle: document.getElementById('cfgSiteSubtitle').value,
+            posts_per_page: parseInt(document.getElementById('cfgPostsPerPage').value, 10) || 10,
+            counter_dev_id: document.getElementById('cfgCounterDevId').value,
+            colophon_repo_url: document.getElementById('cfgColophonRepoUrl').value,
+            site_url: document.getElementById('cfgSiteUrl').value,
+            trust_proxy_headers: document.getElementById('cfgTrustProxyHeaders').checked ? '1' : '0'
+        };
+        const data = await apiFetch('save_site_config', {
+            method: 'POST',
+            body: payload
+        });
+        if (data.success) {
+            updateLocalConfigNotice(!!data.has_local_config_file, !!data.db_config_saved);
+            showAlert(data.message || '✓ Logbog-indstillinger er gemt!', 'success', 4000);
+        }
+    } catch (err) {
+        showAlert(err.message || 'Kunne ikke gemme indstillinger', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function handleSaveSiteTexts(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSaveSiteTexts');
+    if (btn) btn.disabled = true;
+
+    try {
+        // Bevar evt. øvrige tekstnøgler, der ikke er i formularen
+        const texts = Object.assign({}, currentSiteTextsCache);
+        document.querySelectorAll('#siteTextsFields [data-text-key]').forEach((el) => {
+            texts[el.dataset.textKey] = el.value;
+        });
+
+        const data = await apiFetch('save_site_texts', {
+            method: 'POST',
+            body: { texts }
+        });
+        if (data.success) {
+            if (data.site_texts) {
+                currentSiteTextsCache = data.site_texts;
+                populateSiteTextsUI(data.site_texts, defaultSiteTextsCache);
+            }
+            showAlert(data.message || '✓ Tekster er gemt!', 'success', 3500);
+        }
+    } catch (err) {
+        showAlert(err.message || 'Kunne ikke gemme tekster', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function handleResetSiteTexts() {
+    if (!confirm('Vil du nulstille alle brugerdefinerede tekster til standardværdierne?')) {
+        return;
+    }
+    const btn = document.getElementById('btnResetSiteTexts');
+    if (btn) btn.disabled = true;
+
+    try {
+        const data = await apiFetch('save_site_texts', {
+            method: 'POST',
+            body: { reset: true }
+        });
+        if (data.success) {
+            if (data.site_texts) {
+                currentSiteTextsCache = data.site_texts;
+                populateSiteTextsUI(data.site_texts, defaultSiteTextsCache);
+            }
+            showAlert(data.message || '✓ Alle tekster er nulstillet.', 'success', 3500);
+        }
+    } catch (err) {
+        showAlert(err.message || 'Kunne ikke nulstille tekster', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 

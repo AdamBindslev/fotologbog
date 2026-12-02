@@ -642,10 +642,172 @@ if ($action === 'backup') {
     exit;
 }
 
-// 10. Hent sikkerhedsindstillinger
+// 10. Hent indstillinger (sikkerhed + logbog-konfiguration + tekster)
 if ($action === 'get_settings') {
+    $baseDefaults = logbog_base_default_texts();
+    $effectiveTexts = [];
+    foreach ($baseDefaults as $tKey => $tDefault) {
+        $effectiveTexts[$tKey] = t($tKey);
+    }
+
     json_reply([
-        'lockdown' => is_lockdown_enabled()
+        'lockdown' => is_lockdown_enabled(),
+        'has_local_config_file' => defined('LOGBOG_HAS_LOCAL_CONFIG_FILE') && LOGBOG_HAS_LOCAL_CONFIG_FILE,
+        'db_config_saved' => defined('LOGBOG_DB_CONFIG_SAVED') && LOGBOG_DB_CONFIG_SAVED,
+        'site_config' => [
+            'site_title' => defined('SITE_TITLE') ? (string)SITE_TITLE : 'FOTOLOGBOG // SYS.LOG',
+            'site_subtitle' => defined('SITE_SUBTITLE') ? (string)SITE_SUBTITLE : '',
+            'site_author' => defined('SITE_AUTHOR') ? (string)SITE_AUTHOR : 'Fotograf',
+            'site_description' => defined('SITE_DESCRIPTION') ? (string)SITE_DESCRIPTION : '',
+            'posts_per_page' => defined('POSTS_PER_PAGE') ? (int)POSTS_PER_PAGE : 10,
+            'counter_dev_id' => defined('COUNTER_DEV_ID') ? (string)COUNTER_DEV_ID : '',
+            'colophon_repo_url' => defined('COLOPHON_REPO_URL') ? (string)COLOPHON_REPO_URL : '',
+            'site_url' => defined('SITE_URL') ? (string)SITE_URL : '',
+            'trust_proxy_headers' => defined('TRUST_PROXY_HEADERS') && TRUST_PROXY_HEADERS === true,
+        ],
+        'site_texts' => $effectiveTexts,
+        'default_texts' => $baseDefaults,
+    ]);
+}
+
+// 10b. Gem logbog-konfiguration i SQLite (erstatter behovet for config.local.php)
+if ($action === 'save_site_config') {
+    require_post_method();
+    require_csrf_token($input);
+
+    $siteTitle = trim((string)($input['site_title'] ?? ''));
+    $siteSubtitle = trim((string)($input['site_subtitle'] ?? ''));
+    $siteAuthor = trim((string)($input['site_author'] ?? ''));
+    $siteDescription = trim((string)($input['site_description'] ?? ''));
+    $postsPerPage = (int)($input['posts_per_page'] ?? 10);
+    $counterDevId = trim((string)($input['counter_dev_id'] ?? ''));
+    $colophonRepoUrl = trim((string)($input['colophon_repo_url'] ?? ''));
+    $siteUrl = trim((string)($input['site_url'] ?? ''));
+    $trustProxyHeaders = !empty($input['trust_proxy_headers']) && $input['trust_proxy_headers'] !== '0' && $input['trust_proxy_headers'] !== 'false';
+
+    if ($siteTitle === '') {
+        json_reply(['error' => 'Sidetitel må ikke være tom'], 400);
+    }
+    if ($siteAuthor === '') {
+        json_reply(['error' => 'Forfatter / fotograf må ikke være tom'], 400);
+    }
+    if (mb_strlen($siteTitle) > 160 || mb_strlen($siteSubtitle) > 200 || mb_strlen($siteAuthor) > 120 || mb_strlen($siteDescription) > 500) {
+        json_reply(['error' => 'Et eller flere felter er for lange'], 400);
+    }
+    if ($postsPerPage < 1 || $postsPerPage > 100) {
+        json_reply(['error' => 'Antal indlæg pr. side skal være mellem 1 og 100'], 400);
+    }
+    if (mb_strlen($counterDevId) > 120) {
+        json_reply(['error' => 'Counter.dev ID er for langt'], 400);
+    }
+    if ($colophonRepoUrl !== '' && !preg_match('#^https?://#i', $colophonRepoUrl)) {
+        json_reply(['error' => 'Kolofon-link skal starte med http:// eller https:// (eller stå tomt)'], 400);
+    }
+    if ($siteUrl !== '' && !preg_match('#^https?://#i', $siteUrl)) {
+        json_reply(['error' => 'Fast domæne-URL skal starte med http:// eller https:// (eller stå tomt)'], 400);
+    }
+    if (mb_strlen($colophonRepoUrl) > 300 || mb_strlen($siteUrl) > 300) {
+        json_reply(['error' => 'URL er for lang'], 400);
+    }
+
+    $db = get_db();
+    $db->beginTransaction();
+    try {
+        $stmt = $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (:k, :v)");
+        $pairs = [
+            'cfg_saved' => '1',
+            'cfg_site_title' => $siteTitle,
+            'cfg_site_subtitle' => $siteSubtitle,
+            'cfg_site_author' => $siteAuthor,
+            'cfg_site_description' => $siteDescription,
+            'cfg_posts_per_page' => (string)$postsPerPage,
+            'cfg_counter_dev_id' => $counterDevId,
+            'cfg_colophon_repo_url' => $colophonRepoUrl,
+            'cfg_site_url' => rtrim($siteUrl, '/'),
+            'cfg_trust_proxy_headers' => $trustProxyHeaders ? '1' : '0',
+        ];
+        foreach ($pairs as $k => $v) {
+            $stmt->execute([':k' => $k, ':v' => $v]);
+        }
+
+        // Hvis brugeren migrerer fra config.local.php første gang, så bevar evt. tekst-overskrivninger fra filen
+        $hasDbTexts = $db->query("SELECT 1 FROM settings WHERE key = 'site_texts_json'")->fetchColumn();
+        if (!$hasDbTexts) {
+            $baseDefaults = logbog_base_default_texts();
+            $migratedTexts = [];
+            foreach ($baseDefaults as $tKey => $tDefault) {
+                $curVal = t($tKey);
+                if ($curVal !== $tDefault) {
+                    $migratedTexts[$tKey] = $curVal;
+                }
+            }
+            if (!empty($migratedTexts)) {
+                $stmt->execute([
+                    ':k' => 'site_texts_json',
+                    ':v' => json_encode($migratedTexts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ]);
+            }
+        }
+
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        json_reply(['error' => 'Kunne ikke gemme indstillinger i databasen'], 500);
+    }
+
+    $hasLocal = defined('LOGBOG_HAS_LOCAL_CONFIG_FILE') && LOGBOG_HAS_LOCAL_CONFIG_FILE;
+    json_reply([
+        'success' => true,
+        'db_config_saved' => true,
+        'has_local_config_file' => $hasLocal,
+        'message' => $hasLocal
+            ? '✓ Indstillinger gemt i databasen. Du kan nu trygt slette config.local.php.'
+            : '✓ Logbog-indstillinger er gemt!'
+    ]);
+}
+
+// 10c. Gem brugerdefinerede tekster ($SITE_TEXTS) i SQLite
+if ($action === 'save_site_texts') {
+    require_post_method();
+    require_csrf_token($input);
+
+    $baseDefaults = logbog_base_default_texts();
+    $resetAll = !empty($input['reset']);
+    $incoming = is_array($input['texts'] ?? null) ? $input['texts'] : [];
+    $overrides = [];
+
+    if (!$resetAll) {
+        foreach ($baseDefaults as $tKey => $tDefault) {
+            if (array_key_exists($tKey, $incoming)) {
+                $val = trim((string)$incoming[$tKey]);
+                if (mb_strlen($val) > 500) {
+                    json_reply(['error' => 'Teksten for "' . $tKey . '" er for lang (maks 500 tegn)'], 400);
+                }
+                if ($val !== '' && $val !== $tDefault) {
+                    $overrides[$tKey] = $val;
+                }
+            }
+        }
+    }
+
+    $db = get_db();
+    if (empty($overrides)) {
+        $stmtDel = $db->prepare("DELETE FROM settings WHERE key = 'site_texts_json'");
+        $stmtDel->execute();
+    } else {
+        $stmtUp = $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('site_texts_json', :v)");
+        $stmtUp->execute([':v' => json_encode($overrides, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+    }
+
+    $effectiveTexts = [];
+    foreach ($baseDefaults as $tKey => $tDefault) {
+        $effectiveTexts[$tKey] = $overrides[$tKey] ?? $tDefault;
+    }
+
+    json_reply([
+        'success' => true,
+        'site_texts' => $effectiveTexts,
+        'message' => $resetAll ? '✓ Alle tekster er nulstillet til standard.' : '✓ Tekster er gemt!'
     ]);
 }
 
