@@ -152,31 +152,39 @@ $nextPost = $adjacent['next'];
                                 <span class="photo-tape tape-top-right-straight" aria-hidden="true"></span>
                             <?php endif; ?>
                             <?php if ($imgCount === 1): ?>
-                                <img 
-                                    src="<?= $imageUrl ?>" 
-                                    alt="<?= htmlspecialchars($post['title']) ?>" 
-                                    class="entry-photo loupe-clickable"
+                                <div
+                                    class="entry-photo-frame loupe-clickable"
                                     data-src="<?= $imageUrl ?>"
                                     data-title="<?= htmlspecialchars($post['title']) ?>"
                                     data-stamp="<?= htmlspecialchars($headerStamp) ?>"
                                     data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
                                     title="Klik for at åbne i lup (Fuld skærm)"
                                 >
+                                    <img 
+                                        src="<?= $imageUrl ?>" 
+                                        alt="<?= htmlspecialchars($post['title']) ?>" 
+                                        class="entry-photo"
+                                        draggable="false"
+                                    >
+                                </div>
                             <?php else: ?>
                                 <div class="entry-photo-grid count-<?= $imgCount ?>">
                                     <?php foreach ($postImages as $idx => $pImg):
                                         $pImgUrl = UPLOADS_URL . '/' . htmlspecialchars($pImg);
                                     ?>
-                                        <div class="entry-photo-grid-item">
+                                        <div
+                                            class="entry-photo-grid-item loupe-clickable"
+                                            data-src="<?= $pImgUrl ?>"
+                                            data-title="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)"
+                                            data-stamp="<?= htmlspecialchars($headerStamp) ?>"
+                                            data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
+                                            title="Klik for at åbne i lup (Fuld skærm)"
+                                        >
                                             <img 
                                                 src="<?= $pImgUrl ?>" 
                                                 alt="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)" 
-                                                class="entry-photo loupe-clickable"
-                                                data-src="<?= $pImgUrl ?>"
-                                                data-title="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)"
-                                                data-stamp="<?= htmlspecialchars($headerStamp) ?>"
-                                                data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
-                                                title="Klik for at åbne i lup (Fuld skærm)"
+                                                class="entry-photo"
+                                                draggable="false"
                                             >
                                         </div>
                                     <?php endforeach; ?>
@@ -222,6 +230,7 @@ $nextPost = $adjacent['next'];
                                 src="<?= htmlspecialchars($hwUrl) ?>"
                                 alt="Håndskreven note: <?= htmlspecialchars($post['title']) ?>"
                                 class="entry-handwriting-img"
+                                draggable="false"
                             >
                         </div>
                     <?php endif; ?>
@@ -315,7 +324,9 @@ $nextPost = $adjacent['next'];
 <div id="darkroomLightbox" class="darkroom-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
     <button type="button" class="darkroom-close" id="darkroomCloseBtn" aria-label="Luk visning">[ ✕ LUK // ESC ]</button>
     <div class="darkroom-stage">
-        <img id="darkroomImg" class="darkroom-img" src="" alt="">
+        <div class="darkroom-img-frame">
+            <img id="darkroomImg" class="darkroom-img" src="" alt="" draggable="false">
+        </div>
         <div class="darkroom-caption">
             <div class="darkroom-caption-main">
                 <span id="darkroomStamp" class="darkroom-stamp"></span>
@@ -399,6 +410,19 @@ if (document.readyState === 'complete') {
             }
         });
     }
+
+    // Beskyt billeder og mørkekammer-lup mod højreklik og træk-og-slip
+    const protectedImgSelector = 'img, .entry-photo-frame, .entry-photo-grid, .entry-photo-grid-item, .entry-handwriting, .contact-cell-filled, #darkroomLightbox';
+    document.addEventListener('contextmenu', (e) => {
+        if (e.target.closest && e.target.closest(protectedImgSelector)) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', (e) => {
+        if (e.target.closest && e.target.closest(protectedImgSelector)) {
+            e.preventDefault();
+        }
+    });
 
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && lb && lb.classList.contains('active')) {

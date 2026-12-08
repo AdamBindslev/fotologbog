@@ -56,33 +56,41 @@ $analogStamp = format_analog_header($post['published_at'], $post['location'] ?? 
                 <span class="photo-tape tape-top-right-straight" aria-hidden="true"></span>
             <?php endif; ?>
             <?php if ($imgCount === 1): ?>
-                <img 
-                    src="<?= $imgFullUrl ?>" 
-                    alt="<?= htmlspecialchars($post['title']) ?>" 
-                    class="entry-photo loupe-clickable"
-                    loading="lazy"
+                <div
+                    class="entry-photo-frame loupe-clickable"
                     data-src="<?= $imgFullUrl ?>"
                     data-title="<?= htmlspecialchars($post['title']) ?>"
                     data-stamp="<?= htmlspecialchars($analogStamp) ?>"
                     data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
                     title="Klik for at åbne i lup (Fuld skærm)"
                 >
+                    <img 
+                        src="<?= $imgFullUrl ?>" 
+                        alt="<?= htmlspecialchars($post['title']) ?>" 
+                        class="entry-photo"
+                        loading="lazy"
+                        draggable="false"
+                    >
+                </div>
             <?php else: ?>
                 <div class="entry-photo-grid count-<?= $imgCount ?>">
                     <?php foreach ($postImages as $idx => $pImg):
                         $pImgUrl = UPLOADS_URL . '/' . htmlspecialchars($pImg);
                     ?>
-                        <div class="entry-photo-grid-item">
+                        <div
+                            class="entry-photo-grid-item loupe-clickable"
+                            data-src="<?= $pImgUrl ?>"
+                            data-title="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)"
+                            data-stamp="<?= htmlspecialchars($analogStamp) ?>"
+                            data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
+                            title="Klik for at åbne i lup (Fuld skærm)"
+                        >
                             <img 
                                 src="<?= $pImgUrl ?>" 
                                 alt="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)" 
-                                class="entry-photo loupe-clickable"
+                                class="entry-photo"
                                 loading="lazy"
-                                data-src="<?= $pImgUrl ?>"
-                                data-title="<?= htmlspecialchars($post['title']) ?> (<?= $idx + 1 ?>/<?= $imgCount ?>)"
-                                data-stamp="<?= htmlspecialchars($analogStamp) ?>"
-                                data-exif="<?= htmlspecialchars($exifStr ?? '') ?>"
-                                title="Klik for at åbne i lup (Fuld skærm)"
+                                draggable="false"
                             >
                         </div>
                     <?php endforeach; ?>
@@ -129,6 +137,7 @@ $analogStamp = format_analog_header($post['published_at'], $post['location'] ?? 
                 alt="Håndskreven note: <?= htmlspecialchars($post['title']) ?>"
                 class="entry-handwriting-img"
                 loading="lazy"
+                draggable="false"
             >
         </div>
     <?php endif; ?>

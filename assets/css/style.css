@@ -435,6 +435,11 @@ body {
     height: 28px;
 }
 
+.entry-photo-frame {
+    position: relative;
+    display: block;
+}
+
 .entry-photo {
     width: 100%;
     height: auto;
@@ -444,8 +449,30 @@ body {
     background-color: #f7f4ed;
 }
 
-.entry-photo.loupe-clickable {
+.loupe-clickable {
     cursor: zoom-in;
+}
+
+/* Beskyttelse mod højreklik, markering, træk-og-slip og langt tryk på mobil */
+.entry-photo-frame,
+.entry-photo-grid-item,
+.entry-handwriting,
+.contact-cell-filled,
+.darkroom-lightbox {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.entry-photo,
+.entry-handwriting-img,
+.contact-thumb,
+.darkroom-img {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
 }
 
 /* Diskret retro EXIF-linje og Mørkekammer-lup knap under billedet */
@@ -1472,6 +1499,16 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 1rem;
+}
+
+.darkroom-img-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    max-width: 92vw;
+    max-height: 78vh;
 }
 
 .darkroom-img {

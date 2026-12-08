@@ -117,7 +117,7 @@ function render_contact_sheet_grid(array $sheet, array $monthNames, bool $linkTo
                 ?>
                     <a href="<?= $href ?>" class="contact-cell contact-cell-filled <?= $isHwOnly ? 'contact-cell-handwriting' : '' ?>" title="<?= htmlspecialchars($dInfo['date_label'] . ' – ' . $entry['title']) ?>">
                         <?php if ($thumbUrl !== ''): ?>
-                            <img src="<?= htmlspecialchars($thumbUrl) ?>" alt="<?= htmlspecialchars($entry['title']) ?>" loading="lazy" class="contact-thumb <?= $isHwOnly ? 'contact-thumb-handwriting' : '' ?>">
+                            <img src="<?= htmlspecialchars($thumbUrl) ?>" alt="<?= htmlspecialchars($entry['title']) ?>" loading="lazy" draggable="false" class="contact-thumb <?= $isHwOnly ? 'contact-thumb-handwriting' : '' ?>">
                         <?php endif; ?>
                         <?php if ($isHwOnly): ?>
                             <span class="contact-hw-badge" aria-hidden="true">✎</span>
@@ -420,7 +420,9 @@ $ogTitle = !empty($activeFilterTitle) ? ($activeFilterTitle . ' – ' . SITE_TIT
 <div id="darkroomLightbox" class="darkroom-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
     <button type="button" class="darkroom-close" id="darkroomCloseBtn" aria-label="Luk visning">[ ✕ LUK // ESC ]</button>
     <div class="darkroom-stage">
-        <img id="darkroomImg" class="darkroom-img" src="" alt="">
+        <div class="darkroom-img-frame">
+            <img id="darkroomImg" class="darkroom-img" src="" alt="" draggable="false">
+        </div>
         <div class="darkroom-caption">
             <div class="darkroom-caption-main">
                 <span id="darkroomStamp" class="darkroom-stamp"></span>
@@ -508,6 +510,19 @@ if (document.readyState === 'complete') {
             }
         });
     }
+
+    // Beskyt billeder og mørkekammer-lup mod højreklik og træk-og-slip
+    const protectedImgSelector = 'img, .entry-photo-frame, .entry-photo-grid, .entry-photo-grid-item, .entry-handwriting, .contact-cell-filled, #darkroomLightbox';
+    document.addEventListener('contextmenu', (e) => {
+        if (e.target.closest && e.target.closest(protectedImgSelector)) {
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('dragstart', (e) => {
+        if (e.target.closest && e.target.closest(protectedImgSelector)) {
+            e.preventDefault();
+        }
+    });
 
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && lb && lb.classList.contains('active')) {
